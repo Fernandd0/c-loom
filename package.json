@@ -14,8 +14,7 @@
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
     "test": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:e2e": "playwright test",
-    "promo:record": "node scripts/record-promo.mjs"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

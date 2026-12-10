@@ -64,3 +64,9 @@ CONTRIBUTING.md
 .impeccable/
 PRODUCT.md
 DESIGN.md
+
+# Promo video: film, recorder and renders (local only, not versioned)
+/promo/
+/src/app/promo/
+/src/features/promo/
+/scripts/record-promo.mjs
