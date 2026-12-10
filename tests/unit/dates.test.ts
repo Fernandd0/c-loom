@@ -5,6 +5,7 @@ import {
   calendarDaysFrom,
   formatAge,
   formatDeadline,
+  formatDeadlineFlag,
   formatTimeValue,
   isOverdue,
   nextWeekday,
@@ -129,6 +130,23 @@ describe('formatDeadline', () => {
   it('flags past deadlines as overdue', () => {
     expect(isOverdue(new Date(2026, 9, 24, 9, 0), now)).toBe(true)
     expect(isOverdue(new Date(2026, 9, 24, 11, 0), now)).toBe(false)
+  })
+})
+
+// Same zone as formatDeadline: the Intl formatters are built once per page load.
+describe('formatDeadlineFlag', () => {
+  const now = new Date(2026, 9, 24, 10, 0)
+
+  it.each([
+    [new Date(2026, 9, 24, 23, 59), 'Today'],
+    [new Date(2026, 9, 24, 18, 0), 'Today 6:00 PM'],
+    [new Date(2026, 9, 25, 9, 30), 'Tomorrow 9:30 AM'],
+    [new Date(2026, 9, 23, 23, 59), 'Yesterday'],
+    [new Date(2026, 9, 28, 18, 0), 'Wed'],
+    [new Date(2026, 11, 3, 23, 59), 'Dec 3'],
+    [new Date(2027, 0, 15, 23, 59), 'Jan 15, 2027'],
+  ])('%s -> %s', (date, label) => {
+    expect(formatDeadlineFlag(date, now)).toBe(label)
   })
 })
 

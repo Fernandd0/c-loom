@@ -142,6 +142,30 @@ export function formatDeadline(date: Date, now = new Date()) {
   return `${day}${time}`
 }
 
+const shortWeekdayFormat = new Intl.DateTimeFormat('en', { weekday: 'short' })
+const monthDayFormat = new Intl.DateTimeFormat('en', {
+  day: 'numeric',
+  month: 'short',
+})
+
+// Compact label for the due-date flag on a circle: "Today 6:00 PM", "Tomorrow",
+// "Fri", "Dec 12", "Jan 15, 2027". Time only when it's close enough to matter.
+export function formatDeadlineFlag(date: Date, now = new Date()) {
+  const days = calendarDaysFrom(date, now)
+  const time =
+    hasSpecificTime(date) && (days === 0 || days === 1)
+      ? ` ${timeFormat.format(date)}`
+      : ''
+
+  if (days === 0) return `Today${time}`
+  if (days === 1) return `Tomorrow${time}`
+  if (days === -1) return 'Yesterday'
+  if (days > 1 && days < 7) return shortWeekdayFormat.format(date)
+  if (date.getFullYear() === now.getFullYear())
+    return monthDayFormat.format(date)
+  return longDateFormat.format(date)
+}
+
 export function isOverdue(date: Date, now = new Date()) {
   return date.getTime() < now.getTime()
 }

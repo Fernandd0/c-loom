@@ -1,7 +1,8 @@
 import { useState, useEffect, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
-import { AlertOctagon, Clock } from 'lucide-react'
+import { AlertOctagon, AlertTriangle, CalendarDays, Clock } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { formatDeadlineFlag, parseDeadline } from '@/lib/dates'
 import { Task } from '../types'
 import { getTaskDiameter, getTaskUrgency, TaskUrgency } from '../lib/task'
 import { CategoryIcon, tone } from './task-form/categoryOptions'
@@ -26,10 +27,12 @@ export default function TaskCircle({
 
   const [urgency, setUrgency] = useState<TaskUrgency>('none')
   const [size, setSize] = useState(80)
+  const [now, setNow] = useState<number | null>(null)
 
   useEffect(() => {
     const calcTime = () => {
       const now = Date.now()
+      setNow(now)
       setUrgency(getTaskUrgency(task, now))
       setSize(getTaskDiameter(task, now))
     }
@@ -59,6 +62,7 @@ export default function TaskCircle({
   // Without a category: green, or red once the deadline is close.
   const base = color ?? (isUrgent ? '#B5544B' : '#6B8F71')
   const iconSize = Math.round(Math.min(28, Math.max(14, size / 7)))
+  const deadline = parseDeadline(task.deadline)
 
   return (
     <motion.button
@@ -95,23 +99,7 @@ export default function TaskCircle({
         style={{ backgroundImage: GRAIN }}
       />
       <div className="relative z-10 flex flex-col items-center gap-1">
-        {isUrgent && (
-          <AlertOctagon
-            aria-label={urgency === 'overdue' ? 'Overdue' : 'Due today'}
-            className={cn(
-              'h-8 w-8 text-white drop-shadow-sm',
-              urgency === 'overdue' && 'animate-pulse'
-            )}
-          />
-        )}
-        {urgency === 'soon' && (
-          <Clock
-            aria-label="Due soon"
-            className="h-5 w-5 text-white/90 drop-shadow-sm"
-          />
-        )}
-        {/* The category's icon, unless a deadline signal needs the spot. */}
-        {urgency === 'none' && icon && (
+        {icon && (
           <span style={{ width: iconSize, height: iconSize }}>
             <CategoryIcon
               icon={icon}
@@ -123,8 +111,70 @@ export default function TaskCircle({
         <span className="line-clamp-3 leading-tight font-bold tracking-tight break-words drop-shadow-md">
           {task.title}
         </span>
+
+        {deadline && now !== null && (
+          <DueFlag
+            label={formatDeadlineFlag(deadline, new Date(now))}
+            urgency={urgency}
+            size={size}
+          />
+        )}
       </div>
     </motion.button>
+  )
+}
+
+// Jira-style due-date lozenge. It carries the deadline signals: calm when far,
+// a clock within 3 days, amber within 24 hours and cream with red text when overdue.
+const FLAG_STYLES: Record<TaskUrgency, string> = {
+  none: 'bg-white/18 text-[#FFF8EC]',
+  soon: 'bg-white/28 text-[#FFF8EC]',
+  today: 'bg-[#E3B341] text-[#2B2118]',
+  overdue: 'bg-[#FFF8EC] text-[#B5544B]',
+}
+
+const FLAG_LABELS: Record<TaskUrgency, string> = {
+  none: 'Due',
+  soon: 'Due soon',
+  today: 'Due today',
+  overdue: 'Overdue',
+}
+
+function DueFlag({
+  label,
+  urgency,
+  size,
+}: {
+  label: string
+  urgency: TaskUrgency
+  size: number
+}) {
+  const Icon =
+    urgency === 'overdue'
+      ? AlertOctagon
+      : urgency === 'today'
+        ? AlertTriangle
+        : urgency === 'soon'
+          ? Clock
+          : CalendarDays
+  const fontSize = Math.round(Math.min(14, Math.max(10, size / 16)))
+
+  return (
+    <span
+      aria-label={`${FLAG_LABELS[urgency]}: ${label}`}
+      className={cn(
+        'mt-0.5 inline-flex max-w-full items-center gap-1 rounded-md px-1.5 py-0.5 leading-none font-semibold whitespace-nowrap shadow-sm',
+        FLAG_STYLES[urgency]
+      )}
+      style={{ fontSize }}
+    >
+      <Icon
+        aria-hidden
+        className={cn('shrink-0', urgency === 'overdue' && 'animate-pulse')}
+        style={{ width: fontSize + 1, height: fontSize + 1 }}
+      />
+      <span className="truncate">{label}</span>
+    </span>
   )
 }
 
